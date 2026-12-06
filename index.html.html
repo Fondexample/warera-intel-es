@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Warera Intel ES · Pro (v0.28.4) — Suite Táctica para War Era</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: { 950: '#060913' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #060913;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.88) 0%, rgba(10, 15, 30, 0.94) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.55);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+    .nav-scroll::-webkit-scrollbar { display: none; }
+    .nav-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Tooltips de ayuda (?) */
+    .help-tip { position: relative; display: inline-flex; align-items: center; }
+    .help-tip .tip-box {
+      visibility: hidden; opacity: 0; transition: opacity 0.15s ease;
+      position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%);
+      width: 230px; z-index: 60; pointer-events: none;
+    }
+    .help-tip:hover .tip-box, .help-tip:focus-within .tip-box {
+      visibility: visible; opacity: 1;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.3); opacity: 0; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    .radar-pulse::before {
+      content: ''; position: absolute; inset: 0; border-radius: 9999px;
+      background: #10b981; animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Barra de navegación superior -->
+  <header class="sticky top-0 z-40 bg-slate-950/92 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6">
+      <div class="flex items-center justify-between h-14 gap-2">
+        <!-- Logo -->
+        <button onclick="navigate('inicio')" class="flex items-center gap-2 shrink-0 group focus:outline-none">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 via-cyan-500 to-amber-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition">
+            <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <div class="text-left leading-tight">
+            <div class="font-extrabold tracking-tight text-sm sm:text-base text-slate-100 flex items-center gap-1">
+              Warera Intel <span class="text-cyan-400">Pro</span>
+            </div>
+            <div class="text-[10px] font-mono text-slate-400">ES · v0.28.4</div>
+          </div>
+        </button>
+
+        <!-- Interruptor Global: Modo Novato vs Modo Avanzado -->
+        <div class="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-0.5 shrink-0">
+          <button id="btn-mode-novato" onclick="setGlobalMode('novato')" class="px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-semibold transition flex items-center gap-1">
+            <span>🟢</span><span class="hidden sm:inline">Novato</span>
+          </button>
+          <button id="btn-mode-avanzado" onclick="setGlobalMode('avanzado')" class="px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-semibold transition flex items-center gap-1">
+            <span>⚡</span><span class="hidden sm:inline">Avanzado</span>
+          </button>
+        </div>
+
+        <!-- Acciones derecha -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button onclick="openQuickSearch()" title="Buscador Rápido (Ctrl+K)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 transition">
+            <span>🔍</span>
+            <span class="hidden md:inline text-slate-400">Buscar...</span>
+            <kbd class="hidden md:inline px-1 py-0.5 text-[10px] font-mono bg-slate-950 border border-slate-700 rounded text-slate-400">Ctrl+K</kbd>
+          </button>
+          <button onclick="openModal('glossary-modal')" title="Glosario y Guía Rápida" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-300 hover:text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition">
+            📖 <span class="hidden sm:inline">Guía</span>
+          </button>
+          <button onclick="openModal('token-modal')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 border border-slate-700/80 transition">
+            <span id="token-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span class="hidden sm:inline max-w-[100px] truncate" id="header-player-label">Perfil</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Navegación de Módulos -->
+      <nav id="main-nav" class="flex items-center gap-1 overflow-x-auto nav-scroll pb-2 pt-0.5">
+        <!-- Renderizado por JS -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main id="app-content" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6">
+    <!-- Renderizado dinámicamente -->
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="border-t border-slate-800/70 bg-slate-950/80 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>Warera Intel ES · Pro (v0.28.4) — Suite táctica para <span class="text-slate-300 font-medium">War Era</span>.</div>
+      <div class="flex items-center gap-3 font-mono">
+        <span id="footer-mode-badge" class="text-emerald-400">● Modo Novato</span>
+        <span>|</span>
+        <button onclick="openModal('glossary-modal')" class="hover:text-amber-300 transition">Glosario</button>
+        <span>|</span>
+        <button onclick="openModal('token-modal')" class="hover:text-cyan-400 transition">Perfil / API</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODALES GLOBALES                                                      -->
+  <!-- ===================================================================== -->
+
+  <!-- Modal: Buscador Rápido (Ctrl+K) -->
+  <div id="search-modal" class="fixed inset-0 z-50 hidden items-start justify-center bg-black/75 backdrop-blur-sm p-4 pt-16 sm:pt-24">
+    <div class="glass-card rounded-2xl max-w-xl w-full border border-slate-700/80 overflow-hidden">
+      <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-800">
+        <span class="text-slate-400">🔍</span>
+        <input id="quick-search-input" type="text" oninput="renderQuickSearchResults(this.value)" placeholder="Buscar módulos, artículos de mercado, países, batallas o conceptos..." class="flex-1 bg-transparent text-sm text-white focus:outline-none">
+        <button onclick="closeModal('search-modal')" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-slate-800">ESC</button>
+      </div>
+      <div id="quick-search-results" class="max-h-80 overflow-y-auto p-2 space-y-1">
+        <!-- Resultados dinámicos -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Glosario y Guía Rápida -->
+  <div id="glossary-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-card rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-5 sm:p-6 border border-slate-700/80">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-lg font-extrabold text-white">📖 Glosario y Guía Rápida de War Era</h3>
+          <p class="text-xs text-slate-400">Conceptos clave explicados en español sencillo.</p>
+        </div>
+        <button onclick="closeModal('glossary-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="font-bold text-cyan-300 mb-1">PP (Punto de Producción)</div>
+          <p class="text-slate-300 leading-relaxed">Unidad base de trabajo de tus empleados. Medir ganancias en <strong>$/PP</strong> te permite saber qué producto da más dinero por el mismo esfuerzo.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="font-bold text-amber-300 mb-1">MU (Unidad Militar)</div>
+          <p class="text-slate-300 leading-relaxed">Tu clan o regimiento dentro del juego. Pelear coordinado con tu MU otorga bonos de daño y acceso a contratos mejor pagados.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="font-bold text-emerald-300 mb-1">Costo Neto / 1M</div>
+          <p class="text-slate-300 leading-relaxed">Cuánto dinero real gastas para hacer 1 millón de daño después de restar lo que ganas en botín, cajas y chatarra. Si es negativo, ¡ganas dinero peleando!</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="font-bold text-rose-300 mb-1">Sniping (Caza de Botín)</div>
+          <p class="text-slate-300 leading-relaxed">Entrar a una batalla poco antes de que termine una ronda para asegurar un cofre de botín haciendo el mínimo daño necesario.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="font-bold text-indigo-300 mb-1">Prestigio</div>
+          <p class="text-slate-300 leading-relaxed">Puntos permanentes que multiplican tu daño base o producción sin consumir energía extra. Muy valiosos a partir del nivel 30.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="font-bold text-cyan-300 mb-1">Roll Optimal vs. Roll Value</div>
+          <p class="text-slate-300 leading-relaxed"><strong>Optimal</strong> es la pieza con mejor relación daño/precio para tu build exacta. <strong>Value</strong> es la ganga con mejor calidad-precio general del mercado.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Perfil / API Token + Perfiles Rápidos + JSON -->
+  <div id="token-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-card rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 border border-slate-700/80">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+          Perfil y API Token
+        </h3>
+        <button onclick="closeModal('token-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">✕</button>
+      </div>
+
+      <!-- Perfiles de prueba rápidos -->
+      <div class="mb-4">
+        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Cargar Perfil de Prueba Rápido</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="applyPresetProfile('novato')" class="p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-left transition">
+            <div class="text-xs font-bold text-emerald-300">Novato</div>
+            <div class="text-[10px] text-slate-400 font-mono">Nv. 15 · Paraguay</div>
+          </button>
+          <button type="button" onclick="applyPresetProfile('intermedio')" class="p-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-left transition">
+            <div class="text-xs font-bold text-cyan-300">Intermedio</div>
+            <div class="text-[10px] text-slate-400 font-mono">Nv. 30 · Argentina</div>
+          </button>
+          <button type="button" onclick="applyPresetProfile('veterano')" class="p-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-left transition">
+            <div class="text-xs font-bold text-amber-300">Veterano</div>
+            <div class="text-[10px] text-slate-400 font-mono">Nv. 50 · Alemania</div>
+          </button>
+        </div>
+      </div>
+
+      <form id="profile-form" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nombre de Jugador</label>
+            <input type="text" id="cfg-player" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:border-cyan-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">País</label>
+            <select id="cfg-country" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white">
+              <option value="Paraguay">Paraguay</option>
+              <option value="Argentina">Argentina</option>
+              <option value="Brasil">Brasil</option>
+              <option value="España">España</option>
+              <option value="Alemania">Alemania</option>
+              <option value="Estados Unidos">Estados Unidos</option>
+              <option value="República Checa">República Checa</option>
+              <option value="Ucrania">Ucrania</option>
+              <option value="Egipto">Egipto</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Unidad Militar (MU)</label>
+            <input type="text" id="cfg-mu" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Alianza</label>
+            <select id="cfg-alliance" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white">
+              <option value="Bloque Sudamericano">Bloque Sudamericano</option>
+              <option value="Coalición Atlántica">Coalición Atlántica</option>
+              <option value="Pacto Europeo">Pacto Europeo</option>
+              <option value="Vanguardia del Este">Vanguardia del Este</option>
+              <option value="Liga Mercantil">Liga Mercantil</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">API Token (Solo lectura, guardado en tu navegador)</label>
+          <input type="password" id="cfg-token" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono text-cyan-300" placeholder="we_live_xxxxxxxxxxxxxxxx" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="clearToken()" class="px-3 py-2 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10">Limpiar Token</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950">Guardar Perfil</button>
+        </div>
+      </form>
+
+      <!-- Exportar / Importar JSON (Solo en Modo Avanzado) -->
+      <div id="json-config-section" class="mt-4 pt-4 border-t border-slate-800 hidden">
+        <div class="text-xs font-bold text-amber-300 mb-2">⚡ Exportar / Importar Configuración (JSON)</div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportConfigJSON()" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">📋 Copiar JSON</button>
+          <button type="button" onclick="importConfigPrompt()" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">📥 Pegar JSON</button>
+        </div>
+        <textarea id="json-import-box" rows="2" class="hidden w-full mt-2 p-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-mono text-cyan-200" placeholder="Pega aquí tu JSON y pulsa Aplicar..."></textarea>
+        <button id="json-apply-btn" type="button" onclick="applyImportedJSON()" class="hidden mt-1.5 px-3 py-1 rounded-lg text-xs bg-emerald-500 text-slate-950 font-semibold">Aplicar JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Detalle de Mercado + Simulador de Lote -->
+  <div id="market-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+    <div id="market-detail-content" class="glass-card rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 border border-slate-700/80"></div>
+  </div>
+
+  <!-- Modal: Battle Intel -->
+  <div id="battle-intel-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+    <div id="battle-intel-content" class="glass-card rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 border border-slate-700/80"></div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y DATOS COMPLETOS
+    // =========================================================================
+    const NAV_ITEMS = [
+      { id: 'inicio', label: 'Inicio', icon: '⚡' },
+      { id: 'build', label: 'Build', icon: '🛡️' },
+      { id: 'economia', label: 'Economía', icon: '🏭' },
+      { id: 'mercado', label: 'Mercado', icon: '📈' },
+      { id: 'militar', label: 'Militar', icon: '⚔️' },
+      { id: 'diplomacia', label: 'Diplomacia', icon: '🌐' },
+      { id: 'radar', label: 'Radar', icon: '📡' }
+    ];
+
+    const PRESET_PROFILES = {
+      novato: { player: 'Guaraní_Recruit', country: 'Paraguay', mu: 'Guardia del Chaco', alliance: 'Bloque Sudamericano', level: 15, prestige: 4, token: '' },
+      intermedio: { player: 'PampaTactica', country: 'Argentina', mu: 'Lanceros del Sur', alliance: 'Bloque Sudamericano', level: 30, prestige: 12, token: '' },
+      veterano: { player: 'EisenKommandant', country: 'Alemania', mu: 'Eisen Korps', alliance: 'Pacto Europeo', level: 50, prestige: 28, token: 'we_live_demo_pro_99' }
+    };
+
+    let radarIntervalId = null;
+
+    let state = {
+      activeTab: 'inicio',
+      mode: localStorage.getItem('warera_es_mode') || 'novato', // 'novato' | 'avanzado'
+      profile: JSON.parse(localStorage.getItem('warera_es_profile') || 'null') || { ...PRESET_PROFILES.intermedio },
+      dailyChecklist: JSON.parse(localStorage.getItem('warera_es_checklist') || '{"work":false,"train":false,"market":false,"battle":false,"radar":false}'),
+      build: {
+        mode: 'soldier',
+        novatoPreset: 'balanced', // 'cheap' | 'farm' | 'war'
+        novatoBudget: 150,
+        level: 30,
+        prestige: 12,
+        rankBonus: 18,
+        battleBonus: 15,
+        viewMode: 'cards',
+        selectedIdx: 1,
+        compareA: 0,
+        compareB: 2,
+        favorite: JSON.parse(localStorage.getItem('warera_es_fav_build') || 'null'),
+        factors: { loot: 'average', cases: true, scrap: true, engines: true, selfWork: true, pill: false },
+        pinnedSkills: { ataque: 20, precision: 16, probCrit: 14, danoCrit: 16, armadura: 10, evasion: 8, salud: 14, botin: 10, hambre: 10, gestion: 6, energia: 4, produccion: 4, empresas: 2 },
+        pinnedEquip: { arma: 'T4', casco: 'T4', guantes: 'T3', pecho: 'T4', pantalones: 'T3', botas: 'T3', municion: 'T4', comida: 'T4' },
+        allianceRes: { tierrasRaras: 2, oro: 2, litio: 2, carbon: 1, diamantes: 1, uranio: 1 },
+        results: []
+      },
+      economy: {
+        completedActions: {},
+        engineLevel: 3,
+        engineCount: 4,
+        craftRecipe: 'ammo'
+      },
+      market: {
+        subtab: 'goods',
+        search: '',
+        signalFilter: 'all', // 'all' | 'buy' | 'up' | 'stable'
+        sortBy: 'volume',
+        sortDir: 'desc',
+        simItemId: null,
+        simQty: 500
+      },
+      military: {
+        search: '',
+        battleFilter: 'all',
+        rankingTab: 'countries',
+        sim: { dmgPerHit: 4200, hp: 100, foodQty: 25, ammoQty: 180 }
+      },
+      diplomacy: {
+        period: 30,
+        selectedAlliance: 'Bloque Sudamericano'
+      },
+      radar: {
+        tab: 'all', // 'all' | 'loot' | 'bounty' | 'contract'
+        minProfit: 100,
+        riskFilter: 'all', // 'all' | 'low' | 'med' | 'high'
+        autoScan: false,
+        notifications: false,
+        alerts: [
+          { id: 1, type: 'loot', title: 'Ronda abierta en Alto Paraná', battle: 'Paraguay vs Brasil', profit: 290, reqDmg: '950K', risk: 'low', time: 'Hace 1 min', badge: 'BOTÍN SEGURO' },
+          { id: 2, type: 'bounty', title: 'Recompensa estatal en Baviera', battle: 'Alemania vs Rep. Checa', profit: 235, reqDmg: '1.0M', risk: 'med', time: 'Hace 3 min', badge: '+$235/1M' },
+          { id: 3, type: 'contract', title: 'Contrato · Bloque Sudamericano', battle: 'Defensa de Patagonia', profit: 320, reqDmg: '2.2M', risk: 'med', time: 'Hace 5 min', badge: 'CONTRATO' },
+          { id: 4, type: 'loot', title: 'Sniping rápido en Kiev', battle: 'Ucrania vs Vanguardia', profit: 410, reqDmg: '1.8M', risk: 'high', time: 'Hace 7 min', badge: 'BOTÍN ALTO' },
+          { id: 5, type: 'bounty', title: 'Bounty en El Cairo', battle: 'Egipto vs Liga Mercantil', profit: 165, reqDmg: '800K', risk: 'low', time: 'Hace 10 min', badge: '+$165/1M' }
+        ]
+      }
+    };
+
+    // Recetas de Crafteo y Arbitraje
+    const CRAFT_RECIPES = {
+      ammo: { name: 'Munición T4', rawName: 'Plomo', rawQty: 4, rawPrice: 2.15, sellPrice: 12.40, ppCost: 2.2 },
+      steel: { name: 'Acero Refinado', rawName: 'Hierro', rawQty: 3, rawPrice: 1.10, sellPrice: 4.82, ppCost: 1.0 },
+      paper: { name: 'Papel Industrial', rawName: 'Madera', rawQty: 2, rawPrice: 0.95, sellPrice: 2.45, ppCost: 0.6 },
+      concrete: { name: 'Concreto Armado', rawName: 'Caliza', rawQty: 3, rawPrice: 1.35, sellPrice: 3.95, ppCost: 0.9 },
+      bread: { name: 'Pan Enriquecido', rawName: 'Grano', rawQty: 3, rawPrice: 0.85, sellPrice: 3.90, ppCost: 0.8 },
+      fish: { name: 'Pescado Cocido', rawName: 'Pescado Crudo', rawQty: 2, rawPrice: 1.90, sellPrice: 5.60, ppCost: 1.1 }
+    };
+
+    // Datos de Mercado
+    const MARKET_GOODS = [
+      { id: 'steel', name: 'Acero Refinado', price: 4.82, change24: 8.4, ppValue: 1.52, volume: 184200, swing: 6.2, signal: 'up', history: [4.1,4.2,4.15,4.3,4.45,4.4,4.6,4.55,4.7,4.82] },
+      { id: 'ammo4', name: 'Munición T4', price: 12.40, change24: 5.1, ppValue: 1.72, volume: 312500, swing: 4.8, signal: 'up', history: [11.2,11.4,11.5,11.3,11.8,11.9,12.0,12.1,12.25,12.4] },
+      { id: 'food4', name: 'Ración Táctica T4', price: 6.15, change24: -4.2, ppValue: 1.31, volume: 245900, swing: 3.9, signal: 'buy', history: [6.7,6.65,6.55,6.45,6.4,6.38,6.3,6.25,6.2,6.15] },
+      { id: 'titanium', name: 'Titanio Aeroespacial', price: 18.90, change24: 11.7, ppValue: 1.88, volume: 94100, swing: 9.4, signal: 'up', history: [15.4,15.8,16.1,16.0,16.7,17.2,17.5,18.0,18.4,18.9] },
+      { id: 'pill', name: 'Píldora de Combate', price: 84.50, change24: -7.8, ppValue: 1.15, volume: 42300, swing: 11.2, signal: 'buy', history: [96,94,92,93,90,89,88,87,86,84.5] },
+      { id: 'lead', name: 'Plomo Mineral', price: 2.15, change24: 0.9, ppValue: 1.24, volume: 360400, swing: 2.1, signal: 'stable', history: [2.1,2.12,2.11,2.13,2.14,2.12,2.13,2.15,2.14,2.15] },
+      { id: 'case_mil', name: 'Caja Militar Élite', price: 215.00, change24: 4.6, ppValue: 1.71, volume: 18900, swing: 7.5, signal: 'up', history: [198,200,202,201,205,208,207,210,212,215] },
+      { id: 'bread', name: 'Pan Enriquecido', price: 3.90, change24: -1.1, ppValue: 1.44, volume: 295000, swing: 2.5, signal: 'stable', history: [4.0,3.98,3.95,3.97,3.94,3.93,3.92,3.91,3.91,3.90] }
+    ];
+
+    const MARKET_EQUIP = [
+      { id: 'eq_w5', name: 'Rifle de Plasma T5 (Óptimo)', price: 1480, change24: 6.2, ppValue: 1.92, volume: 1420, swing: 8.1, signal: 'up', history: [1320,1350,1360,1390,1400,1420,1435,1450,1465,1480] },
+      { id: 'eq_c5', name: 'Pechera Reactiva T5', price: 1120, change24: -5.4, ppValue: 1.54, volume: 1890, swing: 5.4, signal: 'buy', history: [1200,1190,1180,1165,1160,1150,1140,1135,1125,1120] },
+      { id: 'eq_h4', name: 'Casco Táctico T4 (Valor)', price: 465, change24: 1.2, ppValue: 1.66, volume: 4210, swing: 3.2, signal: 'stable', history: [455,458,460,459,461,462,463,464,464,465] },
+      { id: 'eq_g4', name: 'Guantes Balísticos T4', price: 390, change24: -4.1, ppValue: 1.41, volume: 3980, swing: 5.0, signal: 'buy', history: [420,418,415,410,408,405,400,398,394,390] }
+    ];
+
+    // Datos de Batallas Activas
+    let ACTIVE_BATTLES = [
+      {
+        id: 'b1', region: 'Alto Paraná', attacker: 'Brasil', defender: 'Paraguay',
+        round: 'Ronda 5 · 2-2', control: 53, dmgTotal: 132.4, treasuryCost: 38200, combatantCost: 98500, priority: true,
+        fighters: [
+          { name: 'Guaraní_Recruit', country: 'Paraguay', mu: 'Guardia del Chaco', hp: 85, hunger: 30, buff: '+15% Defensa', dmg: 14.2, remDmg: 10.8 },
+          { name: 'Bandeirante_BR', country: 'Brasil', mu: 'Ordem Verde', hp: 62, hunger: 55, buff: 'Píldora T4', dmg: 19.6, remDmg: 7.4 },
+          { name: 'PampaTactica', country: 'Argentina', mu: 'Lanceros del Sur', hp: 92, hunger: 20, buff: 'Aliado +20%', dmg: 16.5, remDmg: 15.1 }
+        ]
+      },
+      {
+        id: 'b2', region: 'Baviera', attacker: 'República Checa', defender: 'Alemania',
+        round: 'Ronda 3 · 1-1', control: 48, dmgTotal: 218.7, treasuryCost: 71400, combatantCost: 198300, priority: false,
+        fighters: [
+          { name: 'EisenKommandant', country: 'Alemania', mu: 'Eisen Korps', hp: 88, hunger: 22, buff: 'Píldora T5', dmg: 31.2, remDmg: 19.5 },
+          { name: 'BohemiaRex', country: 'República Checa', mu: 'León de Praga', hp: 74, hunger: 40, buff: '+20% Rango', dmg: 26.8, remDmg: 13.0 }
+        ]
+      },
+      {
+        id: 'b3', region: 'Kiev', attacker: 'Vanguardia del Este', defender: 'Ucrania',
+        round: 'Ronda 6 · 3-2', control: 58, dmgTotal: 264.1, treasuryCost: 89000, combatantCost: 241000, priority: false,
+        fighters: [
+          { name: 'Cossack_UA', country: 'Ucrania', mu: 'Tridente de Acero', hp: 90, hunger: 18, buff: '+25% Moral', dmg: 34.0, remDmg: 22.4 },
+          { name: 'VolgaStrike', country: 'Vanguardia', mu: 'Martillo Este', hp: 45, hunger: 70, buff: 'Mercenario', dmg: 28.1, remDmg: 5.8 }
+        ]
+      },
+      {
+        id: 'b4', region: 'Delta del Nilo', attacker: 'Estados Unidos', defender: 'Egipto',
+        round: 'Ronda 2 · 1-0', control: 42, dmgTotal: 96.5, treasuryCost: 29500, combatantCost: 84200, priority: false,
+        fighters: [
+          { name: 'EagleOne_US', country: 'Estados Unidos', mu: 'Delta Force', hp: 80, hunger: 35, buff: 'Píldora T5', dmg: 22.4, remDmg: 16.0 },
+          { name: 'Faraón_EG', country: 'Egipto', mu: 'Guardia del Nilo', hp: 70, hunger: 45, buff: '+15% Terreno', dmg: 18.9, remDmg: 11.2 }
+        ]
+      }
+    ];
+
+    // Datos de Diplomacia
+    const ALLIANCES_DATA = [
+      {
+        name: 'Bloque Sudamericano', color: '#10b981', x: 160, y: 245, dmg: 760,
+        members: ['Paraguay', 'Argentina', 'Uruguay', 'Bolivia'],
+        resources: { tierrasRaras: 2, oro: 3, litio: 3, carbon: 1, diamantes: 1, uranio: 1 },
+        cohesion: { allies: 83, external: 11, mercs: 6 }
+      },
+      {
+        name: 'Pacto Europeo', color: '#38bdf8', x: 450, y: 110, dmg: 980,
+        members: ['Alemania', 'España', 'Francia', 'Italia'],
+        resources: { tierrasRaras: 3, oro: 2, litio: 2, carbon: 3, diamantes: 2, uranio: 2 },
+        cohesion: { allies: 76, external: 15, mercs: 9 }
+      },
+      {
+        name: 'Coalición Atlántica', color: '#f59e0b', x: 190, y: 105, dmg: 890,
+        members: ['Estados Unidos', 'Brasil', 'Reino Unido', 'Canadá'],
+        resources: { tierrasRaras: 2, oro: 3, litio: 2, carbon: 2, diamantes: 3, uranio: 2 },
+        cohesion: { allies: 72, external: 16, mercs: 12 }
+      },
+      {
+        name: 'Vanguardia del Este', color: '#f43f5e', x: 525, y: 260, dmg: 820,
+        members: ['República Checa', 'Ucrania', 'Polonia', 'Rumania'],
+        resources: { tierrasRaras: 2, oro: 1, litio: 2, carbon: 3, diamantes: 1, uranio: 3 },
+        cohesion: { allies: 85, external: 9, mercs: 6 }
+      },
+      {
+        name: 'Liga Mercantil', color: '#a855f7', x: 340, y: 275, dmg: 590,
+        members: ['Egipto', 'Turquía', 'Emiratos', 'Marruecos'],
+        resources: { tierrasRaras: 1, oro: 3, litio: 1, carbon: 1, diamantes: 3, uranio: 0 },
+        cohesion: { allies: 58, external: 20, mercs: 22 }
+      }
+    ];
+
+    const DIPLOMACY_LINKS = [
+      { from: 'Bloque Sudamericano', to: 'Coalición Atlántica', type: 'war', weight: 280, label: 'Frontera Alto Paraná · 280M daño' },
+      { from: 'Pacto Europeo', to: 'Vanguardia del Este', type: 'war', weight: 410, label: 'Guerra en Baviera · 410M daño' },
+      { from: 'Bloque Sudamericano', to: 'Pacto Europeo', type: 'ally', weight: 195, label: 'Pacto comercial y defensa' },
+      { from: 'Coalición Atlántica', to: 'Liga Mercantil', type: 'contract', weight: 220, label: 'Contratos mercenarios activos' },
+      { from: 'Pacto Europeo', to: 'Coalición Atlántica', type: 'ally', weight: 310, label: 'Alianza estratégica OTAN' },
+      { from: 'Vanguardia del Este', to: 'Liga Mercantil', type: 'contract', weight: 140, label: 'Suministro de munición y mercs' }
+    ];
+
+    // =========================================================================
+    // UTILIDADES UI, TOOLTIPS, TOASTS Y MODO GLOBAL
+    // =========================================================================
+    function tip(term, text) {
+      return `<span class="help-tip inline-flex items-center ml-1 cursor-help text-cyan-400" tabindex="0">
+        <span class="w-4 h-4 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-[10px] font-bold flex items-center justify-center">?</span>
+        <span class="tip-box p-2.5 rounded-xl bg-slate-950 border border-cyan-500/40 text-[11px] text-slate-200 shadow-2xl font-normal leading-snug text-left">
+          <strong class="text-cyan-300 block mb-0.5">${term}</strong>${text}
+        </span>
+      </span>`;
+    }
+
+    function novatoGuideBox(title, desc) {
+      if (state.mode !== 'novato') return '';
+      return `
+        <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3">
+          <span class="text-lg shrink-0">💡</span>
+          <div class="text-xs leading-relaxed">
+            <div class="font-bold text-emerald-300 mb-0.5">${title}</div>
+            <div class="text-slate-300">${desc}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const styles = {
+        info: 'border-cyan-500/50 bg-slate-900 text-cyan-100',
+        success: 'border-emerald-500/50 bg-slate-900 text-emerald-100',
+        warn: 'border-amber-500/50 bg-slate-900 text-amber-100',
+        error: 'border-rose-500/50 bg-slate-900 text-rose-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${styles[type] || styles.info}`;
+      el.innerHTML = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Copiado al portapapeles.') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente.', 'warn');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function setGlobalMode(mode) {
+      state.mode = mode;
+      localStorage.setItem('warera_es_mode', mode);
+      updateModeUI();
+      renderActiveTab();
+      showToast(mode === 'novato' ? '🟢 Modo Novato (Guiado) activado.' : '⚡ Modo Avanzado (Pro) activado.', 'info');
+    }
+
+    function updateModeUI() {
+      const btnN = document.getElementById('btn-mode-novato');
+      const btnA = document.getElementById('btn-mode-avanzado');
+      const footerBadge = document.getElementById('footer-mode-badge');
+      const jsonSec = document.getElementById('json-config-section');
+      if (state.mode === 'novato') {
+        btnN.className = 'px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 transition flex items-center gap-1';
+        btnA.className = 'px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition flex items-center gap-1';
+        footerBadge.className = 'text-emerald-400';
+        footerBadge.textContent = '● Modo Novato';
+        if (jsonSec) jsonSec.classList.add('hidden');
+      } else {
+        btnN.className = 'px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition flex items-center gap-1';
+        btnA.className = 'px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950 transition flex items-center gap-1';
+        footerBadge.className = 'text-amber-400';
+        footerBadge.textContent = '⚡ Modo Avanzado';
+        if (jsonSec) jsonSec.classList.remove('hidden');
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      if (id === 'token-modal') {
+        document.getElementById('cfg-player').value = state.profile.player;
+        document.getElementById('cfg-country').value = state.profile.country;
+        document.getElementById('cfg-mu').value = state.profile.mu;
+        document.getElementById('cfg-alliance').value = state.profile.alliance;
+        document.getElementById('cfg-token').value = state.profile.token || '';
+        updateModeUI();
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // PERFIL, API TOKEN Y JSON EXPORT/IMPORT
+    // =========================================================================
+    function applyPresetProfile(key) {
+      const p = PRESET_PROFILES[key];
+      state.profile = { ...p };
+      state.build.level = p.level;
+      state.build.prestige = p.prestige;
+      localStorage.setItem('warera_es_profile', JSON.stringify(state.profile));
+      updateHeaderProfileUI();
+      closeModal('token-modal');
+      computeBuilds();
+      renderActiveTab();
+      showToast(`Perfil de prueba "${p.player}" (Nv.${p.level}) cargado.`, 'success');
+    }
+
+    function updateHeaderProfileUI() {
+      const dot = document.getElementById('token-status-dot');
+      const lbl = document.getElementById('header-player-label');
+      const hasToken = state.profile.token && state.profile.token.length > 5;
+      dot.className = hasToken ? 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'w-2 h-2 rounded-full bg-amber-400';
+      lbl.textContent = state.profile.player || 'Perfil';
+    }
+
+    function clearToken() {
+      state.profile.token = '';
+      localStorage.setItem('warera_es_profile', JSON.stringify(state.profile));
+      document.getElementById('cfg-token').value = '';
+      updateHeaderProfileUI();
+      showToast('API Token eliminado.', 'warn');
+    }
+
+    document.getElementById('profile-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.profile = {
+        ...state.profile,
+        player: document.getElementById('cfg-player').value.trim() || 'Jugador',
+        country: document.getElementById('cfg-country').value,
+        mu: document.getElementById('cfg-mu').value.trim() || 'Sin MU',
+        alliance: document.getElementById('cfg-alliance').value,
+        token: document.getElementById('cfg-token').value.trim()
+      };
+      localStorage.setItem('warera_es_profile', JSON.stringify(state.profile));
+      updateHeaderProfileUI();
+      closeModal('token-modal');
+      renderActiveTab();
+      showToast('Perfil guardado localmente.', 'success');
+    });
+
+    function exportConfigJSON() {
+      const payload = JSON.stringify({ profile: state.profile, build: { level: state.build.level, prestige: state.build.prestige, mode: state.build.mode, factors: state.build.factors } }, null, 2);
+      copyTextToClipboard(payload, 'Configuración JSON copiada al portapapeles.');
+    }
+
+    function importConfigPrompt() {
+      document.getElementById('json-import-box').classList.remove('hidden');
+      document.getElementById('json-apply-btn').classList.remove('hidden');
+    }
+
+    function applyImportedJSON() {
+      try {
+        const parsed = JSON.parse(document.getElementById('json-import-box').value);
+        if (parsed.profile) state.profile = { ...state.profile, ...parsed.profile };
+        if (parsed.build) state.build = { ...state.build, ...parsed.build };
+        localStorage.setItem('warera_es_profile', JSON.stringify(state.profile));
+        updateHeaderProfileUI();
+        computeBuilds();
+        closeModal('token-modal');
+        renderActiveTab();
+        showToast('Configuración JSON importada con éxito.', 'success');
+      } catch (err) {
+        showToast('JSON inválido. Revisa el formato.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // BUSCADOR RÁPIDO GLOBAL (CTRL+K)
+    // =========================================================================
+    function openQuickSearch() {
+      openModal('search-modal');
+      const inp = document.getElementById('quick-search-input');
+      inp.value = '';
+      renderQuickSearchResults('');
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function renderQuickSearchResults(query) {
+      const q = query.trim().toLowerCase();
+      const items = [
+        ...NAV_ITEMS.map(n => ({ label: `Módulo: ${n.label}`, sub: 'Navegación principal', icon: n.icon, action: () => { closeModal('search-modal'); navigate(n.id); } })),
+        ...MARKET_GOODS.map(g => ({ label: g.name, sub: `Mercado · $${g.price.toFixed(2)} (${g.change24 >= 0 ? '+' : ''}${g.change24}%)`, icon: '📈', action: () => { closeModal('search-modal'); navigate('mercado'); openMarketDetail(g.id); } })),
+        ...ACTIVE_BATTLES.map(b => ({ label: `Batalla en ${b.region}`, sub: `${b.attacker} vs ${b.defender} · ${b.dmgTotal}M`, icon: '⚔️', action: () => { closeModal('search-modal'); navigate('militar'); openBattleIntel(b.id); } })),
+        ...ALLIANCES_DATA.map(a => ({ label: a.name, sub: `Diplomacia · ${a.members.join(', ')}`, icon: '🌐', action: () => { closeModal('search-modal'); state.diplomacy.selectedAlliance = a.name; navigate('diplomacia'); } }))
+      ];
+      const matches = items.filter(i => !q || i.label.toLowerCase().includes(q) || i.sub.toLowerCase().includes(q)).slice(0, 10);
+      const box = document.getElementById('quick-search-results');
+      box.innerHTML = matches.length === 0
+        ? `<div class="p-4 text-center text-xs text-slate-400">Sin resultados para "${query}".</div>`
+        : matches.map((m, idx) => `
+          <button id="qs-item-${idx}" class="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-800/80 text-left transition">
+            <span class="text-base">${m.icon}</span>
+            <div>
+              <div class="text-xs font-semibold text-white">${m.label}</div>
+              <div class="text-[11px] text-slate-400">${m.sub}</div>
+            </div>
+          </button>
+        `).join('');
+      matches.forEach((m, idx) => {
+        const btn = document.getElementById(`qs-item-${idx}`);
+        if (btn) btn.onclick = m.action;
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openQuickSearch();
+      } else if (e.key === 'Escape') {
+        ['search-modal', 'glossary-modal', 'token-modal', 'market-detail-modal', 'battle-intel-modal'].forEach(closeModal);
+      }
+    });
+
+    // =========================================================================
+    // NAVEGACIÓN
+    // =========================================================================
+    function renderNav() {
+      document.getElementById('main-nav').innerHTML = NAV_ITEMS.map(i => {
+        const active = state.activeTab === i.id;
+        return `<button onclick="navigate('${i.id}')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition ${
+          active ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/40' : 'text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent'
+        }"><span>${i.icon}</span><span>${i.label}</span></button>`;
+      }).join('');
+    }
+
+    function navigate(tabId) {
+      state.activeTab = tabId;
+      renderNav();
+      renderActiveTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderActiveTab() {
+      const c = document.getElementById('app-content');
+      switch (state.activeTab) {
+        case 'inicio': c.innerHTML = renderInicio(); break;
+        case 'build': c.innerHTML = renderBuild(); break;
+        case 'economia': c.innerHTML = renderEconomia(); break;
+        case 'mercado': c.innerHTML = renderMercado(); break;
+        case 'militar': c.innerHTML = renderMilitar(); break;
+        case 'diplomacia': c.innerHTML = renderDiplomacia(); break;
+        case 'radar': c.innerHTML = renderRadar(); break;
+      }
+    }
+
+    // =========================================================================
+    // 1. INICIO (CENTRO DE MANDO)
+    // =========================================================================
+    function toggleChecklist(key) {
+      state.dailyChecklist[key] = !state.dailyChecklist[key];
+      localStorage.setItem('warera_es_checklist', JSON.stringify(state.dailyChecklist));
+      renderActiveTab();
+    }
+
+    function renderInicio() {
+      if (state.build.results.length === 0) computeBuilds();
+      const recBuild = state.build.results[1];
+      const topRadar = state.radar.alerts[0];
+      const hottest = [...ACTIVE_BATTLES].sort((a,b) => b.dmgTotal - a.dmgTotal)[0];
+      const tasks = [
+        { k: 'work', lbl: '1. Trabaja en tu empresa y revisa tus empleados', tab: 'economia' },
+        { k: 'train', lbl: '2. Entrena tu habilidad principal del día', tab: 'build' },
+        { k: 'market', lbl: '3. Revisa si conviene comprar comida/munición barata', tab: 'mercado' },
+        { k: 'radar', lbl: '4. Busca una ventana de Botín segura en el Radar', tab: 'radar' },
+        { k: 'battle', lbl: '5. Pelea por tu país o alianza en una batalla activa', tab: 'militar' }
+      ];
+      const doneCount = tasks.filter(t => state.dailyChecklist[t.k]).length;
+      const pct = Math.round((doneCount / tasks.length) * 100);
+
+      return `
+        <div class="space-y-5">
+          <!-- Saludo táctico -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Hola, ${state.profile.player} 👋</h1>
+              <p class="text-xs sm:text-sm text-slate-400">${state.profile.country} · <span class="text-cyan-300">${state.profile.mu}</span> · <span class="text-amber-300">${state.profile.alliance}</span></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openModal('token-modal')" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 transition">Cambiar Perfil</button>
+              <button onclick="navigate('build')" class="px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition">Optimizar Build</button>
+            </div>
+          </div>
+
+          <!-- Barra de KPIs -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="glass-card rounded-2xl p-3.5">
+              <div class="text-[11px] text-slate-400">Ganancia Diaria Est.</div>
+              <div class="text-xl font-extrabold font-mono text-emerald-400 mt-0.5">+$1,245</div>
+              <div class="text-[11px] text-slate-500">Empresas + Trabajo</div>
+            </div>
+            <div class="glass-card rounded-2xl p-3.5">
+              <div class="text-[11px] text-slate-400 flex items-center">Daño Diario Est. ${tip('Daño Diario','Daño total aproximado que puedes hacer hoy con tu build recomendada.')}</div>
+              <div class="text-xl font-extrabold font-mono text-cyan-400 mt-0.5">${recBuild.dailyDmg}M</div>
+              <div class="text-[11px] text-slate-500">Costo neto: $${recBuild.netCostPer1M}/1M</div>
+            </div>
+            <div class="glass-card rounded-2xl p-3.5 cursor-pointer hover:border-emerald-500/40 transition" onclick="navigate('radar')">
+              <div class="text-[11px] text-slate-400">Mejor Oportunidad Radar</div>
+              <div class="text-xl font-extrabold font-mono text-amber-400 mt-0.5">+$${topRadar.profit}</div>
+              <div class="text-[11px] text-slate-400 truncate">${topRadar.title}</div>
+            </div>
+            <div class="glass-card rounded-2xl p-3.5 cursor-pointer hover:border-rose-500/40 transition" onclick="openBattleIntel('${hottest.id}')">
+              <div class="text-[11px] text-slate-400">Batalla Más Caliente</div>
+              <div class="text-xl font-extrabold font-mono text-rose-400 mt-0.5">${hottest.dmgTotal}M</div>
+              <div class="text-[11px] text-slate-400 truncate">${hottest.region} (${hottest.attacker} vs ${hottest.defender})</div>
+            </div>
+          </div>
+
+          <!-- Checklist Novato: Tu Ruta Diaria -->
+          ${state.mode === 'novato' ? `
+            <div class="glass-card rounded-2xl p-4 sm:p-5 border-emerald-500/35">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-sm font-bold text-emerald-300">🟢 Tu Ruta Diaria para Principiantes</h2>
+                  <p class="text-xs text-slate-400">Completa estos 5 pasos hoy para crecer rápido sin perder dinero.</p>
+                </div>
+                <span class="font-mono text-xs font-bold text-emerald-400">${doneCount}/${tasks.length} (${pct}%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden mb-3">
+                <div class="h-full bg-emerald-400 transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                ${tasks.map(t => `
+                  <div class="p-2.5 rounded-xl border text-xs flex flex-col justify-between gap-2 ${state.dailyChecklist[t.k] ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-900/80 border-slate-800'}">
+                    <label class="flex items-start gap-2 cursor-pointer">
+                      <input type="checkbox" ${state.dailyChecklist[t.k] ? 'checked' : ''} onchange="toggleChecklist('${t.k}')" class="mt-0.5 accent-emerald-500">
+                      <span class="${state.dailyChecklist[t.k] ? 'line-through text-slate-400' : 'text-slate-200'}">${t.lbl}</span>
+                    </label>
+                    <button onclick="navigate('${t.tab}')" class="text-[11px] text-cyan-400 hover:underline text-left">Ir al módulo →</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Batallas + Radar + Mercado -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="glass-card rounded-2xl p-4 sm:p-5 lg:col-span-2">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span> Batallas Más Activas</h2>
+                <button onclick="navigate('militar')" class="text-xs text-cyan-400 hover:underline">Ver todas →</button>
+              </div>
+              <div class="space-y-2.5">
+                ${ACTIVE_BATTLES.slice(0, 3).map(b => `
+                  <div onclick="openBattleIntel('${b.id}')" class="cursor-pointer p-3 rounded-xl bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800 transition">
+                    <div class="flex justify-between items-center text-xs mb-1.5">
+                      <span class="font-bold text-white">${b.region} <span class="font-normal text-slate-400">· ${b.attacker} vs ${b.defender}</span></span>
+                      <span class="font-mono text-cyan-300 font-bold">${b.dmgTotal}M</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-rose-500/40 overflow-hidden">
+                      <div class="h-full bg-emerald-400" style="width:${b.control}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold text-white">Alertas Rápidas del Radar</h2>
+                <button onclick="navigate('radar')" class="text-xs text-emerald-400 hover:underline">Abrir →</button>
+              </div>
+              <div class="space-y-2">
+                ${state.radar.alerts.slice(0, 3).map(a => `
+                  <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between items-center gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold text-white truncate">${a.title}</div>
+                      <div class="text-[11px] text-slate-400">Req: ${a.reqDmg}</div>
+                    </div>
+                    <span class="font-mono text-xs font-bold text-emerald-400 shrink-0">+$${a.profit}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 2. BUILD (OPTIMIZADOR PRO + PARETO + COMPARADOR)
+    // =========================================================================
+    function computeBuilds() {
+      const b = state.build;
+      const totalSP = b.level * 4;
+      const resSum = Object.values(b.allianceRes).reduce((x,y)=>x+Number(y), 0);
+      const mult = 1 + (b.rankBonus + b.battleBonus + resSum * 1.4) / 100;
+      const incomeOffset = (b.factors.loot !== 'off' ? 28 : 0) + (b.factors.cases ? 22 : 0) + (b.factors.scrap ? 10 : 0) + (b.factors.engines ? 18 : 0) + (b.factors.selfWork ? 12 : 0);
+      const pillMult = b.factors.pill ? 1.28 : 1.0;
+      const pillCost = b.factors.pill ? 36 : 0;
+
+      const archetypes = [
+        { name: 'Económica (Gasto Mínimo)', dmgF: 0.70, costB: 98, equip: 'Set T3/T4 Valor', ammo: 'T3', food: 'T4', optVsVal: 'Roll Value ($390) ahorra 32% frente a Optimal.' },
+        { name: 'Equilibrada (Recomendada)', dmgF: 0.92, costB: 138, equip: 'Arma T4 Optimal + Armadura T4', ammo: 'T4', food: 'T4', optVsVal: 'Arma Optimal (+11% daño) + Casco Value.' },
+        { name: 'Asalto Alto Rendimiento', dmgF: 1.12, costB: 184, equip: 'Set T5 Optimal Mixto', ammo: 'T4', food: 'T5', optVsVal: 'Roll Optimal en Arma y Pechera T5.' },
+        { name: 'Máximo Daño de Guerra', dmgF: 1.30, costB: 240, equip: 'Full T5 Optimal + Píldora', ammo: 'T5', food: 'T5', optVsVal: 'Full Roll Optimal para máximo techo de daño.' }
+      ];
+
+      b.results = archetypes.map((a, idx) => {
+        const dmg = Number(((totalSP * 0.14 + b.prestige * 0.45) * mult * pillMult * a.dmgF).toFixed(2));
+        const cost1M = Math.max(-20, Math.round((a.costB + pillCost - incomeOffset) * (b.mode === 'profiteer' ? 0.65 : 1)));
+        const cSP = Math.round(totalSP * (b.mode === 'profiteer' ? 0.72 : 0.88));
+        const eSP = totalSP - cSP;
+        return {
+          idx, name: a.name, dailyDmg: dmg, netCostPer1M: cost1M,
+          equip: a.equip, ammo: a.ammo, food: a.food, optVsVal: a.optVsVal,
+          skills: {
+            Ataque: Math.round(cSP * 0.22), Precisión: Math.round(cSP * 0.16),
+            Crítico: Math.round(cSP * 0.32), Defensa: Math.round(cSP * 0.18),
+            Botín: Math.round(cSP * 0.12), Económicas: eSP
+          }
+        };
+      });
+    }
+
+    function applyNovatoBuildPreset(preset) {
+      state.build.novatoPreset = preset;
+      if (preset === 'cheap') { state.build.mode = 'soldier'; state.build.selectedIdx = 0; }
+      if (preset === 'farm') { state.build.mode = 'profiteer'; state.build.selectedIdx = 1; }
+      if (preset === 'war') { state.build.mode = 'soldier'; state.build.selectedIdx = 3; }
+      computeBuilds();
+      renderActiveTab();
+      showToast('Objetivo aplicado y build recalculada.', 'success');
+    }
+
+    function saveFavoriteBuild(idx) {
+      state.build.favorite = state.build.results[idx];
+      localStorage.setItem('warera_es_fav_build', JSON.stringify(state.build.favorite));
+      showToast(`Build "${state.build.favorite.name}" guardada como favorita.`, 'success');
+      renderActiveTab();
+    }
+
+    function copyBuildSummary(idx) {
+      const r = state.build.results[idx];
+      const txt = `Warera Intel ES · Build: ${r.name}\nNivel: ${state.build.level} | Daño Diario: ${r.dailyDmg}M | Costo Neto/1M: $${r.netCostPer1M}\nEquipo: ${r.equip} | Consumibles: Munición ${r.ammo}, Comida ${r.food}`;
+      copyTextToClipboard(txt, 'Resumen de Build copiado.');
+    }
+
+    function renderParetoSVG() {
+      const res = state.build.results;
+      const maxDmg = Math.max(...res.map(r => r.dailyDmg)) * 1.15;
+      const minCost = Math.min(...res.map(r => r.netCostPer1M)) - 20;
+      const maxCost = Math.max(...res.map(r => r.netCostPer1M)) + 20;
+      const rangeC = (maxCost - minCost) || 1;
+      const pts = res.map(r => {
+        const x = 45 + ((r.netCostPer1M - minCost) / rangeC) * 380;
+        const y = 155 - (r.dailyDmg / maxDmg) * 130;
+        return { ...r, x, y };
+      });
+      const poly = pts.map(p => `${p.x},${p.y}`).join(' ');
+      return `
+        <svg viewBox="0 0 460 185" class="w-full h-44 bg-slate-950 rounded-xl border border-slate-800">
+          <line x1="45" y1="155" x2="435" y2="155" stroke="#334155" stroke-width="1"/>
+          <line x1="45" y1="20" x2="45" y2="155" stroke="#334155" stroke-width="1"/>
+          <polyline fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" points="${poly}" />
+          ${pts.map(p => `
+            <g onclick="state.build.selectedIdx=${p.idx}; renderActiveTab();" class="cursor-pointer">
+              <circle cx="${p.x}" cy="${p.y}" r="${state.build.selectedIdx===p.idx ? 8 : 5.5}" fill="${state.build.selectedIdx===p.idx ? '#f59e0b' : '#38bdf8'}" stroke="#060913" stroke-width="2"/>
+              <text x="${p.x}" y="${p.y - 11}" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="JetBrains Mono">${p.dailyDmg}M</text>
+            </g>
+          `).join('')}
+          <text x="240" y="176" text-anchor="middle" fill="#64748b" font-size="9">Costo Neto / 1M ($)</text>
+          <text x="14" y="90" text-anchor="middle" fill="#64748b" font-size="9" transform="rotate(-90 14 90)">Daño Diario (M)</text>
+        </svg>
+      `;
+    }
+
+    function renderBuild() {
+      if (state.build.results.length === 0) computeBuilds();
+      const b = state.build;
+      const sel = b.results[b.selectedIdx] || b.results[1];
+      const bA = b.results[b.compareA] || b.results[0];
+      const bB = b.results[b.compareB] || b.results[2];
+
+      return `
+        <div class="space-y-5">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Optimizador de Build Pro</h1>
+            <p class="text-xs sm:text-sm text-slate-400">Calcula la distribución óptima de habilidades y equipo para tu nivel y presupuesto.</p>
+          </div>
+
+          ${novatoGuideBox('¿Cómo funciona el Optimizador de Build?', 'Elige tu objetivo abajo con 1 clic y pon tu nivel. Te diremos exactamente qué habilidades subir y qué equipo comprar sin malgastar dinero.')}
+
+          ${state.mode === 'novato' ? `
+            <!-- Modo Novato: 3 Presets de 1 clic -->
+            <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button onclick="applyNovatoBuildPreset('cheap')" class="p-3.5 rounded-xl border text-left transition ${b.novatoPreset==='cheap' ? 'bg-emerald-500/15 border-emerald-500/50' : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800'}">
+                  <div class="text-sm font-bold text-emerald-300">💰 Pegar fuerte gastando poco</div>
+                  <div class="text-xs text-slate-400 mt-1">Ideal para ahorrar y mantener tus finanzas sanas.</div>
+                </button>
+                <button onclick="applyNovatoBuildPreset('farm')" class="p-3.5 rounded-xl border text-left transition ${b.novatoPreset==='farm' ? 'bg-cyan-500/15 border-cyan-500/50' : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800'}">
+                  <div class="text-sm font-bold text-cyan-300">📦 Farmear cajas y ganar dinero</div>
+                  <div class="text-xs text-slate-400 mt-1">Maximiza el botín y la ganancia diaria.</div>
+                </button>
+                <button onclick="applyNovatoBuildPreset('war')" class="p-3.5 rounded-xl border text-left transition ${b.novatoPreset==='war' ? 'bg-rose-500/15 border-rose-500/50' : 'bg-slate-900/80 border-slate-800 hover:bg-slate-800'}">
+                  <div class="text-sm font-bold text-rose-300">⚔️ Máximo daño de guerra</div>
+                  <div class="text-xs text-slate-400 mt-1">Para batallas decisivas donde importa ganar la ronda.</div>
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-800">
+                <div class="flex items-center gap-2 text-xs">
+                  <span class="text-slate-400">Tu Nivel:</span>
+                  <input type="number" min="1" max="120" value="${b.level}" onchange="state.build.level=Number(this.value)||1; computeBuilds(); renderActiveTab();" class="w-20 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-white">
+                </div>
+                <div class="text-xs text-slate-400">Puntos disponibles: <strong class="font-mono text-cyan-300">${b.level * 4} pts</strong></div>
+              </div>
+            </div>
+          ` : `
+            <!-- Modo Avanzado: Controles granulares -->
+            <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                  <button onclick="state.build.mode='soldier'; computeBuilds(); renderActiveTab();" class="px-3 py-1 rounded-lg text-xs font-semibold ${b.mode==='soldier'?'bg-amber-500 text-slate-950':'text-slate-400'}">⚔️ Soldado</button>
+                  <button onclick="state.build.mode='profiteer'; computeBuilds(); renderActiveTab();" class="px-3 py-1 rounded-lg text-xs font-semibold ${b.mode==='profiteer'?'bg-emerald-500 text-slate-950':'text-slate-400'}">📦 Especulador</button>
+                </div>
+                <button onclick="computeBuilds(); renderActiveTab(); showToast('Frontera de Pareto recalculada.','success');" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">⚡ Recalcular NSGA-II</button>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div><label class="text-slate-400 block mb-1">Nivel</label><input type="number" value="${b.level}" onchange="state.build.level=Number(this.value)||1; computeBuilds(); renderActiveTab();" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-white"></div>
+                <div><label class="text-slate-400 block mb-1">Prestigio</label><input type="number" value="${b.prestige}" onchange="state.build.prestige=Number(this.value)||0; computeBuilds(); renderActiveTab();" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-white"></div>
+                <div><label class="text-slate-400 block mb-1">Bono Rango %</label><input type="number" value="${b.rankBonus}" onchange="state.build.rankBonus=Number(this.value)||0; computeBuilds(); renderActiveTab();" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-white"></div>
+                <div><label class="text-slate-400 block mb-1">Bono Batalla %</label><input type="number" value="${b.battleBonus}" onchange="state.build.battleBonus=Number(this.value)||0; computeBuilds(); renderActiveTab();" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-white"></div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <select onchange="state.build.factors.loot=this.value; computeBuilds(); renderActiveTab();" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200">
+                  <option value="off" ${b.factors.loot==='off'?'selected':''}>Botín: Off</option>
+                  <option value="single" ${b.factors.loot==='single'?'selected':''}>Botín: 1 Batalla</option>
+                  <option value="average" ${b.factors.loot==='average'?'selected':''}>Botín: Promedio</option>
+                  <option value="manual" ${b.factors.loot==='manual'?'selected':''}>Botín: Manual</option>
+                </select>
+                ${[['cases','Cajas'],['scrap','Scrap'],['engines','Empresas'],['selfWork','Autotrabajo'],['pill','Píldora']].map(([k,l])=>`
+                  <button onclick="state.build.factors['${k}']=!state.build.factors['${k}']; computeBuilds(); renderActiveTab();" class="px-2.5 py-1.5 rounded-lg border ${b.factors[k]?'bg-emerald-500/15 border-emerald-500/40 text-emerald-300':'bg-slate-900 border-slate-800 text-slate-400'}">${b.factors[k]?'✓ ':''}${l}</button>
+                `).join('')}
+              </div>
+
+              <!-- Pin Habilidades & Recursos -->
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+                <div>
+                  <div class="text-[11px] font-bold text-amber-300 mb-1.5">Pin Habilidades (9 Combate + 4 Eco)</div>
+                  <div class="grid grid-cols-4 sm:grid-cols-5 gap-1.5">
+                    ${Object.entries(b.pinnedSkills).map(([k,v])=>`
+                      <div class="bg-slate-900 p-1.5 rounded-lg border border-slate-800">
+                        <div class="text-[9px] text-slate-400 truncate capitalize">${k}</div>
+                        <input type="number" value="${v}" onchange="state.build.pinnedSkills['${k}']=Number(this.value)||0" class="w-full bg-slate-950 rounded px-1 text-[11px] font-mono text-white">
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+                <div>
+                  <div class="text-[11px] font-bold text-cyan-300 mb-1.5">Pin Equipo y 6 Recursos Estratégicos</div>
+                  <div class="grid grid-cols-4 gap-1.5 mb-2">
+                    ${Object.entries(b.pinnedEquip).map(([k,v])=>`
+                      <div class="bg-slate-900 p-1 rounded-lg border border-slate-800">
+                        <div class="text-[9px] text-slate-400 capitalize">${k}</div>
+                        <select onchange="state.build.pinnedEquip['${k}']=this.value" class="w-full bg-slate-950 text-[10px] font-mono text-cyan-300">
+                          ${['Auto','T3','T4','T5'].map(t=>`<option ${v===t?'selected':''}>${t}</option>`).join('')}
+                        </select>
+                      </div>
+                    `).join('')}
+                  </div>
+                  <div class="grid grid-cols-6 gap-1">
+                    ${Object.entries(b.allianceRes).map(([k,v])=>`
+                      <div class="bg-slate-900 p-1 rounded border border-slate-800 text-center">
+                        <div class="text-[8px] text-slate-400 truncate">${k.slice(0,5)}</div>
+                        <input type="number" min="0" max="3" value="${v}" onchange="state.build.allianceRes['${k}']=Number(this.value)||0; computeBuilds(); renderActiveTab();" class="w-full bg-slate-950 text-center text-[10px] font-mono text-white">
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `}
+
+          <!-- Build Seleccionada (Vitrina) + Pareto (en Avanzado) -->
+          <div class="grid grid-cols-1 ${state.mode==='avanzado' ? 'lg:grid-cols-2' : ''} gap-4">
+            <div class="glass-card rounded-2xl p-4 sm:p-5 border-cyan-500/40">
+              <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                <div>
+                  <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">BUILD SELECCIONADA</span>
+                  <h3 class="text-base font-extrabold text-white mt-1">${sel.name}</h3>
+                </div>
+                <div class="text-right font-mono">
+                  <div class="text-xl font-extrabold text-cyan-400">${sel.dailyDmg}M <span class="text-xs text-slate-400 font-sans">/día</span></div>
+                  <div class="text-xs ${sel.netCostPer1M<=0?'text-emerald-400':'text-amber-300'}">${sel.netCostPer1M<=0 ? 'Ganas +$'+Math.abs(sel.netCostPer1M) : '$'+sel.netCostPer1M} / 1M</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 mb-3">
+                ${Object.entries(sel.skills).map(([k,v])=>`
+                  <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-2.5 py-1.5 flex justify-between text-xs">
+                    <span class="text-slate-400">${k}</span><span class="font-mono font-bold text-white">${v}</span>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 mb-3">
+                <div class="flex items-center"><strong>Equipo:</strong>&nbsp;${sel.equip} ${tip('Optimal vs Value', sel.optVsVal)}</div>
+                <div class="text-slate-400 mt-0.5">Consumibles: Munición ${sel.ammo} · Comida ${sel.food}</div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="saveFavoriteBuild(${sel.idx})" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold">⭐ Guardar Favorita</button>
+                <button onclick="copyBuildSummary(${sel.idx})" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium">📋 Copiar Resumen</button>
+              </div>
+            </div>
+
+            ${state.mode === 'avanzado' ? `
+              <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex justify-between items-center mb-2">
+                  <h3 class="text-sm font-bold text-white">Frontera de Pareto (Clic en un punto)</h3>
+                  <span class="text-[11px] text-slate-400">Daño vs. Costo Neto</span>
+                </div>
+                ${renderParetoSVG()}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Comparador Build A vs Build B (Solo Avanzado) -->
+          ${state.mode === 'avanzado' ? `
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 class="text-sm font-bold text-white">⚖️ Comparador de Builds (A vs B)</h3>
+                <div class="flex items-center gap-2 text-xs">
+                  <select onchange="state.build.compareA=Number(this.value); renderActiveTab();" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300">
+                    ${b.results.map(r=>`<option value="${r.idx}" ${b.compareA===r.idx?'selected':''}>A: ${r.name}</option>`).join('')}
+                  </select>
+                  <span class="text-slate-500">vs</span>
+                  <select onchange="state.build.compareB=Number(this.value); renderActiveTab();" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-amber-300">
+                    ${b.results.map(r=>`<option value="${r.idx}" ${b.compareB===r.idx?'selected':''}>B: ${r.name}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
+                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                  <div class="text-slate-400 font-sans mb-1">Diferencia de Daño Diario</div>
+                  <div class="text-base font-bold ${(bB.dailyDmg - bA.dailyDmg) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                    ${(bB.dailyDmg - bA.dailyDmg) >= 0 ? '+' : ''}${(bB.dailyDmg - bA.dailyDmg).toFixed(2)}M /día
+                  </div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                  <div class="text-slate-400 font-sans mb-1">Diferencia Costo / 1M</div>
+                  <div class="text-base font-bold ${(bB.netCostPer1M - bA.netCostPer1M) <= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                    ${(bB.netCostPer1M - bA.netCostPer1M) >= 0 ? '+' : ''}$${bB.netCostPer1M - bA.netCostPer1M} /1M
+                  </div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                  <div class="text-slate-400 font-sans mb-1">Diferencia Equipo</div>
+                  <div class="text-xs font-sans text-slate-200">${bB.equip}</div>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 3. ECONOMÍA (PLANIFICADOR + CRAFTEO Y ARBITRAJE + ROI)
+    // =========================================================================
+    function renderEconomia() {
+      const actions = [
+        { id: 'e1', type: 'Despedir y Contratar', title: 'Cambiar trabajador Prod. 11 por especialista Obrero Prod. 23', gain: 138 },
+        { id: 'e2', type: 'Reubicar', title: 'Mover empleado de Comida a fábrica de Munición T4', gain: 84 },
+        { id: 'e3', type: 'Entrenar', title: 'Subir Gestión a Nv.10 (-4% salarios diarios)', gain: 112 }
+      ];
+      const baseDaily = 1245;
+      const added = actions.reduce((s,a)=> s + (state.economy.completedActions[a.id] ? a.gain : 0), 0);
+      const projDaily = baseDaily + added;
+
+      // ROI Motores
+      const lvl = state.economy.engineLevel, cnt = state.economy.engineCount;
+      const upgCost = Math.round(450 * Math.pow(1.65, lvl - 1)) * cnt;
+      const extraDay = Math.round(28 * Math.pow(1.32, lvl - 1)) * cnt;
+      const roiDays = (upgCost / extraDay).toFixed(1);
+
+      // Crafteo y Arbitraje
+      const rec = CRAFT_RECIPES[state.economy.craftRecipe];
+      const rawTotal = rec.rawQty * rec.rawPrice;
+      const netProfit = rec.sellPrice - rawTotal;
+      const profitPerPP = netProfit / rec.ppCost;
+      const craftVerdict = profitPerPP >= 1.35;
+
+      return `
+        <div class="space-y-5">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Economía, Crafteo y ROI</h1>
+            <p class="text-xs sm:text-sm text-slate-400">Maximiza tus empresas, descubre si conviene fabricar o vender materia prima y calcula el retorno de tus motores.</p>
+          </div>
+
+          ${novatoGuideBox('¿Cómo ganar más dinero aquí?', 'Marca las acciones del Plan de Acción para ver cuánto subirá tu ingreso mensual. Luego usa la Calculadora de Crafteo para no fabricar productos que den pérdidas.')}
+
+          <!-- Resumen Ganancia -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="glass-card rounded-2xl p-4">
+              <div class="text-xs text-slate-400">Ingreso Base Actual</div>
+              <div class="text-2xl font-extrabold font-mono text-white">$${baseDaily.toLocaleString()}/d</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4">
+              <div class="text-xs text-slate-400">Proyectado Diario</div>
+              <div class="text-2xl font-extrabold font-mono text-emerald-400">$${projDaily.toLocaleString()}/d</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 border-emerald-500/40">
+              <div class="text-xs text-emerald-300">Proyectado Mensual (30d)</div>
+              <div class="text-2xl font-extrabold font-mono text-emerald-300">$${(projDaily * 30).toLocaleString()}</div>
+            </div>
+          </div>
+
+          <!-- Calculadora de Crafteo y Arbitraje (NUEVO) -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 border-cyan-500/35">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-sm font-bold text-white flex items-center">🛠️ Calculadora de Crafteo y Arbitraje ${tip('$/PP','Dinero ganado por cada Punto de Producción invertido. Por encima de $1.35/PP suele convenir fabricar.')}</h2>
+                <p class="text-xs text-slate-400">Compara el costo de la materia prima frente al precio de venta final.</p>
+              </div>
+              <select onchange="state.economy.craftRecipe=this.value; renderActiveTab();" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+                ${Object.entries(CRAFT_RECIPES).map(([k,r])=>`<option value="${k}" ${state.economy.craftRecipe===k?'selected':''}>${r.name} (desde ${r.rawName})</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs mb-3">
+              <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                <div class="text-slate-400 font-sans">Costo Materia Prima</div>
+                <div class="text-base font-bold text-amber-300">$${rawTotal.toFixed(2)}</div>
+                <div class="text-[10px] text-slate-500">${rec.rawQty}× ${rec.rawName}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                <div class="text-slate-400 font-sans">Precio Venta Final</div>
+                <div class="text-base font-bold text-white">$${rec.sellPrice.toFixed(2)}</div>
+                <div class="text-[10px] text-slate-500">Mercado actual</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                <div class="text-slate-400 font-sans">Margen por PP</div>
+                <div class="text-base font-bold ${craftVerdict?'text-emerald-400':'text-rose-400'}">$${profitPerPP.toFixed(2)} /PP</div>
+                <div class="text-[10px] text-slate-500">Usa ${rec.ppCost} PP</div>
+              </div>
+              <div class="p-3 rounded-xl border flex flex-col justify-center items-center text-center ${craftVerdict ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-rose-500/15 border-rose-500/40 text-rose-300'}">
+                <div class="font-sans font-extrabold text-xs">${craftVerdict ? '✅ CONVIENE FABRICAR' : '⚠️ VENDER MATERIA PRIMA'}</div>
+                <div class="font-sans text-[10px] mt-0.5 opacity-90">${craftVerdict ? 'Supera el valor base de PP' : 'Margen demasiado bajo hoy'}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Plan de Acción + ROI Motores -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+              <h2 class="text-sm font-bold text-white mb-3">Plan de Acción Priorizado</h2>
+              <div class="space-y-2">
+                ${actions.map(a => {
+                  const done = !!state.economy.completedActions[a.id];
+                  return `
+                    <label class="flex items-start justify-between gap-2 p-3 rounded-xl border cursor-pointer ${done ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-900/80 border-slate-800'}">
+                      <div class="flex items-start gap-2.5 text-xs">
+                        <input type="checkbox" ${done?'checked':''} onchange="state.economy.completedActions['${a.id}']=!state.economy.completedActions['${a.id}']; renderActiveTab();" class="mt-0.5 accent-emerald-500">
+                        <div>
+                          <div class="text-[10px] font-bold text-cyan-300">${a.type}</div>
+                          <div class="${done?'line-through text-slate-400':'text-white'}">${a.title}</div>
+                        </div>
+                      </div>
+                      <span class="font-mono text-xs font-bold text-emerald-400 shrink-0">+$${a.gain}/d</span>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+              <h2 class="text-sm font-bold text-white mb-3">Calculadora ROI · Motores Automatizados (Nv.1–7)</h2>
+              <div class="grid grid-cols-2 gap-3 mb-4 text-xs">
+                <div>
+                  <label class="text-slate-400 block mb-1">Nivel Objetivo: <strong class="text-emerald-300 font-mono">Nv.${lvl}</strong></label>
+                  <input type="range" min="1" max="7" value="${lvl}" oninput="state.economy.engineLevel=Number(this.value); renderActiveTab();" class="w-full accent-emerald-400">
+                </div>
+                <div>
+                  <label class="text-slate-400 block mb-1">Empresas</label>
+                  <input type="number" min="1" max="20" value="${cnt}" onchange="state.economy.engineCount=Math.max(1,Number(this.value)||1); renderActiveTab();" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-white">
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 font-mono text-center text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><div class="text-[10px] text-slate-400 font-sans">Costo</div><div class="font-bold text-amber-300">$${upgCost.toLocaleString()}</div></div>
+                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><div class="text-[10px] text-slate-400 font-sans">Extra/Día</div><div class="font-bold text-emerald-400">+$${extraDay}</div></div>
+                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><div class="text-[10px] text-slate-400 font-sans">Recuperación</div><div class="font-bold text-cyan-300">${roiDays} días</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tier List de Entrenamiento -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5">
+            <h2 class="text-sm font-bold text-white mb-3">Tier List de Entrenamiento (Rasgos de Empleados)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-slate-900 border border-rose-500/30"><span class="font-extrabold text-rose-400 mr-1">S</span> <strong>Obrero Élite</strong> (+18% prod.) · <strong>Ingeniero</strong> (-12% desgaste)</div>
+              <div class="p-3 rounded-xl bg-slate-900 border border-amber-500/30"><span class="font-extrabold text-amber-400 mr-1">A</span> <strong>Patriota</strong> (+12% país natal) · <strong>Logístico</strong> (+10% margen)</div>
+              <div class="p-3 rounded-xl bg-slate-900 border border-cyan-500/30"><span class="font-extrabold text-cyan-400 mr-1">B</span> <strong>Disciplinado</strong> (+8% energía) · <strong>Ahorrador</strong> (-6% salario)</div>
+              <div class="p-3 rounded-xl bg-slate-900 border border-slate-700"><span class="font-extrabold text-slate-400 mr-1">C</span> <strong>Aprendiz</strong> (+4% base) · <strong>Eventual</strong> (baja retención)</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 4. MERCADO (ANÁLISIS + SIMULADOR DE COMPRA EN LOTE)
+    // =========================================================================
+    function sparkSVG(arr, pos) {
+      const min = Math.min(...arr), max = Math.max(...arr), r = max - min || 1;
+      const pts = arr.map((v,i) => `${(i/(arr.length-1))*68},${20-((v-min)/r)*16}`).join(' ');
+      return `<svg width="70" height="24" class="inline-block"><polyline fill="none" stroke="${pos?'#34d399':'#fb7185'}" stroke-width="2" points="${pts}"/></svg>`;
+    }
+
+    function openMarketDetail(id) {
+      state.market.simItemId = id;
+      renderMarketDetailModal();
+      openModal('market-detail-modal');
+    }
+
+    function renderMarketDetailModal() {
+      const item = [...MARKET_GOODS, ...MARKET_EQUIP].find(x => x.id === state.market.simItemId);
+      if (!item) return;
+      const qty = Math.max(1, Number(state.market.simQty) || 100);
+      // Simulación de barrido de libro de órdenes (3 niveles de venta)
+      const tiers = [
+        { units: 400, price: item.price },
+        { units: 700, price: Number((item.price * 1.02).toFixed(2)) },
+        { units: 2000, price: Number((item.price * 1.05).toFixed(2)) }
+      ];
+      let rem = qty, totalCost = 0;
+      tiers.forEach(t => {
+        const take = Math.min(rem, t.units);
+        totalCost += take * t.price;
+        rem -= take;
+      });
+      if (rem > 0) totalCost += rem * (item.price * 1.09);
+      const avgPrice = totalCost / qty;
+
+      const min = Math.min(...item.history), max = Math.max(...item.history), r = max - min || 1;
+      const pts = item.history.map((v,i)=>`${20+(i/(item.history.length-1))*460},${110-((v-min)/r)*85}`).join(' ');
+
+      document.getElementById('market-detail-content').innerHTML = `
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-white">${item.name}</h3>
+            <div class="text-xs font-mono text-slate-400">Precio: <strong class="text-cyan-300">$${item.price.toFixed(2)}</strong> · Var 24h: <span class="${item.change24>=0?'text-emerald-400':'text-rose-400'}">${item.change24>=0?'+':''}${item.change24}%</span></div>
+          </div>
+          <button onclick="closeModal('market-detail-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800">✕</button>
+        </div>
+
+        <div class="bg-slate-950 rounded-xl border border-slate-800 p-3 mb-4">
+          <div class="text-xs text-slate-400 mb-1">Gráfico de 30 días</div>
+          <svg viewBox="0 0 500 125" class="w-full h-32"><polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${pts}"/></svg>
+        </div>
+
+        <!-- Simulador de Compra en Lote -->
+        <div class="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 mb-4">
+          <div class="text-xs font-bold text-cyan-300 mb-2">🧮 Simulador de Compra en Lote (Barrido de Libro de Órdenes)</div>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <label class="text-slate-300">Cantidad a comprar:</label>
+            <input type="number" min="1" max="10000" value="${qty}" oninput="state.market.simQty=Number(this.value)||1; renderMarketDetailModal();" class="w-28 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 font-mono text-white">
+            <div class="font-mono text-slate-200">Precio Promedio Real: <strong class="text-amber-300">$${avgPrice.toFixed(2)}</strong></div>
+            <div class="font-mono text-slate-200">Costo Total: <strong class="text-emerald-400">$${totalCost.toLocaleString(undefined,{maximumFractionDigits:2})}</strong></div>
+          </div>
+        </div>
+
+        <!-- Libro de Órdenes Visual -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+          <div class="bg-slate-900 rounded-xl p-3 border border-slate-800">
+            <div class="font-sans font-bold text-rose-400 mb-2">Órdenes de Venta (Oferta)</div>
+            ${tiers.map((t,idx)=>`
+              <div class="relative mb-1.5 px-2 py-1 rounded overflow-hidden flex justify-between">
+                <div class="absolute inset-y-0 right-0 bg-rose-500/20" style="width:${35 + idx*25}%"></div>
+                <span class="relative text-slate-300">${t.units} u.</span>
+                <span class="relative text-rose-300 font-bold">$${t.price.toFixed(2)}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="bg-slate-900 rounded-xl p-3 border border-slate-800">
+            <div class="font-sans font-bold text-emerald-400 mb-2">Órdenes de Compra (Demanda)</div>
+            ${[0.99, 0.97, 0.95].map((m,idx)=>`
+              <div class="relative mb-1.5 px-2 py-1 rounded overflow-hidden flex justify-between">
+                <div class="absolute inset-y-0 left-0 bg-emerald-500/20" style="width:${40 + idx*22}%"></div>
+                <span class="relative text-emerald-300 font-bold">$${(item.price*m).toFixed(2)}</span>
+                <span class="relative text-slate-300">${500 + idx*450} u.</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMercado() {
+      const list = state.market.subtab === 'goods' ? MARKET_GOODS : MARKET_EQUIP;
+      const filtered = list
+        .filter(i => (state.market.signalFilter === 'all' || i.signal === state.market.signalFilter) && i.name.toLowerCase().includes(state.market.search.toLowerCase()))
+        .sort((a,b) => (state.market.sortDir === 'asc' ? 1 : -1) * (a[state.market.sortBy] > b[state.market.sortBy] ? 1 : -1));
+
+      const signalBadge = (s) => s === 'buy'
+        ? '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">Buen precio</span>'
+        : s === 'up'
+          ? '<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">En alza</span>'
+          : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">Estable</span>';
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Análisis de Mercado</h1>
+              <p class="text-xs sm:text-sm text-slate-400">Precios, señales de compra, $/PP y simulador de barrido del libro de órdenes.</p>
+            </div>
+            <div class="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button onclick="state.market.subtab='goods'; renderActiveTab();" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${state.market.subtab==='goods'?'bg-cyan-500 text-slate-950':'text-slate-400'}">Bienes</button>
+              <button onclick="state.market.subtab='equipment'; renderActiveTab();" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${state.market.subtab==='equipment'?'bg-cyan-500 text-slate-950':'text-slate-400'}">Equipamiento</button>
+            </div>
+          </div>
+
+          ${novatoGuideBox('¿Cómo leer el Mercado?', 'Busca la etiqueta verde "Buen precio" para comprar comida o munición barata. Haz clic en cualquier fila para simular cuánto te costará comprar un lote grande.')}
+
+          <div class="glass-card rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <input type="text" value="${state.market.search}" oninput="state.market.search=this.value; renderActiveTab();" placeholder="Buscar artículo..." class="w-full sm:w-60 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                ${[['all','Todos'],['buy','🟢 Oportunidad Compra'],['up','📈 En Alza'],['stable','⚖️ Estable']].map(([k,l])=>`
+                  <button onclick="state.market.signalFilter='${k}'; renderActiveTab();" class="px-2.5 py-1 rounded-lg border ${state.market.signalFilter===k?'bg-cyan-500/20 border-cyan-500/50 text-cyan-300 font-semibold':'bg-slate-900 border-slate-800 text-slate-400'}">${l}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="text-slate-400 border-b border-slate-800">
+                  <tr>
+                    <th class="py-2 px-2">Artículo</th>
+                    <th class="py-2 px-2">Señal</th>
+                    <th class="py-2 px-2 text-right">Precio</th>
+                    <th class="py-2 px-2 text-right">24h</th>
+                    <th class="py-2 px-2 text-center">30d</th>
+                    <th class="py-2 px-2 text-right">$/PP</th>
+                    <th class="py-2 px-2 text-right">Volumen</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 font-mono">
+                  ${filtered.map(i => `
+                    <tr onclick="openMarketDetail('${i.id}')" class="hover:bg-slate-800/50 cursor-pointer">
+                      <td class="py-2.5 px-2 font-sans font-semibold text-white">${i.name}</td>
+                      <td class="py-2.5 px-2 font-sans">${signalBadge(i.signal)}</td>
+                      <td class="py-2.5 px-2 text-right text-slate-200">$${i.price.toFixed(2)}</td>
+                      <td class="py-2.5 px-2 text-right font-bold ${i.change24>=0?'text-emerald-400':'text-rose-400'}">${i.change24>=0?'+':''}${i.change24}%</td>
+                      <td class="py-2.5 px-2 text-center">${sparkSVG(i.history, i.change24>=0)}</td>
+                      <td class="py-2.5 px-2 text-right text-amber-300">$${i.ppValue.toFixed(2)}</td>
+                      <td class="py-2.5 px-2 text-right text-slate-300">${i.volume.toLocaleString()}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. MILITAR (BATTLE INTEL + SIMULADOR DE IMPACTO Y BOTÍN)
+    // =========================================================================
+    function simulateBattleTick() {
+      ACTIVE_BATTLES.forEach(b => {
+        b.control = Math.min(92, Math.max(8, b.control + Math.floor(Math.random()*7) - 3));
+        b.dmgTotal = Number((b.dmgTotal + Math.random()*5.2).toFixed(1));
+      });
+      showToast('Ticks en vivo actualizados.', 'info');
+      renderActiveTab();
+    }
+
+    function openBattleIntel(id) {
+      const b = ACTIVE_BATTLES.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('battle-intel-content').innerHTML = `
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <span class="text-[11px] font-mono text-rose-400 font-bold">BATTLE INTEL · EN VIVO</span>
+            <h3 class="text-lg font-extrabold text-white">${b.region}: ${b.attacker} vs ${b.defender}</h3>
+          </div>
+          <button onclick="closeModal('battle-intel-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800">✕</button>
+        </div>
+        <div class="grid grid-cols-3 gap-3 mb-4 font-mono text-xs">
+          <div class="bg-slate-900 p-3 rounded-xl border border-slate-800"><div class="text-slate-400 font-sans">Tesorería Nacional</div><div class="text-base font-bold text-amber-400">$${b.treasuryCost.toLocaleString()}</div></div>
+          <div class="bg-slate-900 p-3 rounded-xl border border-slate-800"><div class="text-slate-400 font-sans">Gasto Combatientes</div><div class="text-base font-bold text-rose-400">$${b.combatantCost.toLocaleString()}</div></div>
+          <div class="bg-slate-900 p-3 rounded-xl border border-slate-800"><div class="text-slate-400 font-sans">Daño Acumulado</div><div class="text-base font-bold text-cyan-400">${b.dmgTotal}M</div></div>
+        </div>
+        <div class="overflow-x-auto bg-slate-950 rounded-xl border border-slate-800">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr><th class="p-2.5">Combatiente</th><th class="p-2.5">HP</th><th class="p-2.5">Hambre</th><th class="p-2.5">Buff</th><th class="p-2.5 text-right">Daño</th><th class="p-2.5 text-right">Restante</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 font-mono">
+              ${b.fighters.map(f=>`
+                <tr>
+                  <td class="p-2.5 font-sans"><div class="font-bold text-white">${f.name}</div><div class="text-[10px] text-slate-400">${f.country} · ${f.mu}</div></td>
+                  <td class="p-2.5 text-emerald-400">${f.hp}%</td>
+                  <td class="p-2.5 text-amber-300">${f.hunger}%</td>
+                  <td class="p-2.5 font-sans text-cyan-300">${f.buff}</td>
+                  <td class="p-2.5 text-right font-bold text-white">${f.dmg}M</td>
+                  <td class="p-2.5 text-right text-emerald-300">+${f.remDmg}M</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      openModal('battle-intel-modal');
+    }
+
+    function renderMilitar() {
+      const s = state.military.sim;
+      const totalHits = Math.floor((s.hp / 10) + (s.foodQty * 5));
+      const usedAmmo = Math.min(totalHits, s.ammoQty);
+      const sessionDmg = (usedAmmo * s.dmgPerHit * 1.45) + ((totalHits - usedAmmo) * s.dmgPerHit);
+      const sessionCost = (s.foodQty * 6.15) + (usedAmmo * 0.45);
+      const chest = sessionDmg >= 1500000 ? '🏆 Cofre Mítico' : sessionDmg >= 800000 ? '🟣 Cofre Legendario' : sessionDmg >= 350000 ? '🔵 Cofre Épico' : '⚪ Cofre Común';
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Inteligencia Militar</h1>
+              <p class="text-xs sm:text-sm text-slate-400">Batallas en vivo, Battle Intel, buscador de países/MUs y simulador de impacto.</p>
+            </div>
+            <button onclick="simulateBattleTick()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-semibold">🔄 Actualizar Ticks en Vivo</button>
+          </div>
+
+          ${novatoGuideBox('¿Cómo usar el módulo Militar?', 'Haz clic en cualquier batalla para ver quién está peleando y cuánto dinero están gastando. Usa el Simulador de Impacto abajo para saber qué cofre de botín desbloquearás antes de gastar tu comida.')}
+
+          <!-- Buscador Global -->
+          <div class="glass-card rounded-2xl p-4">
+            <input type="text" value="${state.military.search}" oninput="state.military.search=this.value; renderActiveTab();" placeholder="Buscar país (Paraguay, Brasil, Argentina, Alemania, Ucrania, Egipto...), MU o jugador..." class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+            ${state.military.search.trim().length > 1 ? `
+              <div class="mt-3 p-3 rounded-xl bg-slate-900 border border-cyan-500/30 flex flex-wrap justify-between items-center gap-2 text-xs">
+                <div><span class="text-[10px] font-mono text-cyan-400">FICHA DE INTELIGENCIA</span><div class="text-sm font-bold text-white">${state.military.search}</div></div>
+                <div class="flex gap-4 font-mono">
+                  <div><span class="text-slate-400 block text-[10px]">Daño 7d</span><strong class="text-white">54.2M</strong></div>
+                  <div><span class="text-slate-400 block text-[10px]">Gasto est.</span><strong class="text-amber-300">$7,840</strong></div>
+                  <div><span class="text-slate-400 block text-[10px]">Readiness</span><strong class="text-emerald-400">93%</strong></div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Batallas Activas -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${ACTIVE_BATTLES.map(b => `
+              <div onclick="openBattleIntel('${b.id}')" class="glass-card cursor-pointer rounded-2xl p-4 hover:border-cyan-500/40 transition">
+                <div class="flex justify-between items-start mb-2">
+                  <div><div class="text-sm font-bold text-white">${b.region}</div><div class="text-xs text-slate-400">${b.attacker} vs ${b.defender}</div></div>
+                  <span class="text-xs font-mono font-bold text-cyan-300">${b.dmgTotal}M</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-rose-500/40 overflow-hidden mb-1.5"><div class="h-full bg-emerald-400" style="width:${b.control}%"></div></div>
+                <div class="flex justify-between text-[11px] font-mono text-slate-400"><span>${b.round}</span><span>Def ${b.control}% / Atq ${100-b.control}%</span></div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Simulador de Impacto y Botín (NUEVO) -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 border-amber-500/35">
+            <h2 class="text-sm font-bold text-white mb-3">🎯 Simulador de Impacto y Cofre de Botín</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-4">
+              <div><label class="text-slate-400 block mb-1">Daño / Golpe</label><input type="number" value="${s.dmgPerHit}" onchange="state.military.sim.dmgPerHit=Number(this.value)||100; renderActiveTab();" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-white"></div>
+              <div><label class="text-slate-400 block mb-1">HP Actual</label><input type="number" value="${s.hp}" onchange="state.military.sim.hp=Number(this.value)||10; renderActiveTab();" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-white"></div>
+              <div><label class="text-slate-400 block mb-1">Comida (u.)</label><input type="number" value="${s.foodQty}" onchange="state.military.sim.foodQty=Number(this.value)||0; renderActiveTab();" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-white"></div>
+              <div><label class="text-slate-400 block mb-1">Munición (u.)</label><input type="number" value="${s.ammoQty}" onchange="state.military.sim.ammoQty=Number(this.value)||0; renderActiveTab();" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-white"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-center text-xs">
+              <div class="p-3 rounded-xl bg-slate-900 border border-slate-800"><div class="text-slate-400 font-sans">Daño Total Sesión</div><div class="text-base font-bold text-cyan-400">${(sessionDmg/1000000).toFixed(2)}M</div></div>
+              <div class="p-3 rounded-xl bg-slate-900 border border-slate-800"><div class="text-slate-400 font-sans">Costo Consumibles</div><div class="text-base font-bold text-amber-300">$${sessionCost.toFixed(2)}</div></div>
+              <div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40"><div class="text-emerald-200 font-sans">Cofre Desbloqueado</div><div class="text-sm font-sans font-extrabold text-white mt-0.5">${chest}</div></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. DIPLOMACIA (MAPA GEOPOLÍTICO INTERACTIVO)
+    // =========================================================================
+    function renderDiplomacia() {
+      const { period, selectedAlliance } = state.diplomacy;
+      const mult = period === 7 ? 0.3 : period === 30 ? 1 : 2.6;
+      const sel = ALLIANCES_DATA.find(a => a.name === selectedAlliance) || ALLIANCES_DATA[0];
+      const links = DIPLOMACY_LINKS.filter(l => l.from === sel.name || l.to === sel.name);
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Diplomacia y Mapa Geopolítico</h1>
+              <p class="text-xs sm:text-sm text-slate-400">Alianzas, guerras activas, recursos estratégicos y lealtad interna.</p>
+            </div>
+            <div class="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              ${[7,30,90].map(d=>`<button onclick="state.diplomacy.period=${d}; renderActiveTab();" class="px-3 py-1 rounded-lg text-xs font-mono font-bold ${period===d?'bg-cyan-500 text-slate-950':'text-slate-400'}">${d}d</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="glass-card rounded-2xl p-4 lg:col-span-2">
+              <div class="bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                <svg viewBox="0 0 640 350" class="w-full h-auto">
+                  ${DIPLOMACY_LINKS.map(l => {
+                    const a = ALLIANCES_DATA.find(x=>x.name===l.from), b = ALLIANCES_DATA.find(x=>x.name===l.to);
+                    const hi = l.from === sel.name || l.to === sel.name;
+                    const stroke = l.type==='war'?'#f43f5e':l.type==='ally'?'#10b981':'#f59e0b';
+                    return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${stroke}" stroke-width="${hi?3.5:1.5}" stroke-opacity="${hi?0.95:0.25}" stroke-dasharray="${l.type==='contract'?'6 4':''}"/>`;
+                  }).join('')}
+                  ${ALLIANCES_DATA.map(a => {
+                    const r = 18 + (a.dmg/980)*16, isS = a.name === sel.name;
+                    return `<g onclick="state.diplomacy.selectedAlliance='${a.name}'; renderActiveTab();" class="cursor-pointer">
+                      ${isS?`<circle cx="${a.x}" cy="${a.y}" r="${r+6}" fill="none" stroke="${a.color}" stroke-width="2" stroke-opacity="0.7"/>`:''}
+                      <circle cx="${a.x}" cy="${a.y}" r="${r}" fill="${a.color}" fill-opacity="${isS?0.95:0.75}" stroke="#060913" stroke-width="2"/>
+                      <text x="${a.x}" y="${a.y+r+14}" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">${a.name}</text>
+                      <text x="${a.x}" y="${a.y+4}" text-anchor="middle" fill="#060913" font-size="10" font-weight="800" font-family="JetBrains Mono">${Math.round(a.dmg*mult)}M</text>
+                    </g>`;
+                  }).join('')}
+                </svg>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+              <div class="text-xs text-slate-400 uppercase font-semibold">Bloque Seleccionado</div>
+              <h3 class="text-lg font-extrabold text-white mt-0.5">${sel.name}</h3>
+              <div class="flex flex-wrap gap-1.5 my-2.5">
+                ${sel.members.map(m=>`<span class="px-2 py-0.5 rounded-md bg-slate-800 text-[11px] text-slate-200">${m}</span>`).join('')}
+              </div>
+              <div class="text-xs font-semibold text-slate-300 mt-3 mb-2">Relaciones Activas</div>
+              <div class="space-y-2 text-xs">
+                ${links.map(l => {
+                  const other = l.from === sel.name ? l.to : l.from;
+                  return `<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><div class="font-bold text-white">${other}</div><div class="text-[11px] text-slate-400">${l.label}</div></div>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Recursos Estratégicos + Cohesión -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="glass-card rounded-2xl p-4 overflow-x-auto">
+              <h2 class="text-sm font-bold text-white mb-2">Recursos Estratégicos (Bonos de Alianza)</h2>
+              <p class="text-[11px] text-slate-400 mb-3">T.R. (+Daño) · Oro (+Tesorería) · Litio (+Energía) · Carbón (+Prod.) · Diamantes (+Botín) · Uranio (+Crítico)</p>
+              <table class="w-full text-xs text-left font-mono">
+                <thead class="text-slate-400 border-b border-slate-800">
+                  <tr><th class="py-1.5 font-sans">Alianza</th><th class="text-center">T.R</th><th class="text-center">Oro</th><th class="text-center">Lit</th><th class="text-center">Car</th><th class="text-center">Dia</th><th class="text-center">Ura</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                  ${ALLIANCES_DATA.map(a=>`
+                    <tr>
+                      <td class="py-2 font-sans font-medium text-white">${a.name}</td>
+                      <td class="text-center">${a.resources.tierrasRaras}</td><td class="text-center">${a.resources.oro}</td>
+                      <td class="text-center">${a.resources.litio}</td><td class="text-center">${a.resources.carbon}</td>
+                      <td class="text-center">${a.resources.diamantes}</td><td class="text-center">${a.resources.uranio}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="glass-card rounded-2xl p-4">
+              <h2 class="text-sm font-bold text-white mb-3">Cohesión de Alianzas</h2>
+              <div class="space-y-3 text-xs">
+                ${ALLIANCES_DATA.map(a=>`
+                  <div>
+                    <div class="flex justify-between mb-1"><span class="text-slate-200 font-medium">${a.name}</span><span class="font-mono text-emerald-400">${a.cohesion.allies}% Aliados</span></div>
+                    <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden flex">
+                      <div class="bg-emerald-500 h-full" style="width:${a.cohesion.allies}%"></div>
+                      <div class="bg-cyan-500 h-full" style="width:${a.cohesion.external}%"></div>
+                      <div class="bg-amber-500 h-full" style="width:${a.cohesion.mercs}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. RADAR (ESCÁNER AUTOMÁTICO EN TIEMPO REAL)
+    // =========================================================================
+    function toggleAutoRadar() {
+      state.radar.autoScan = !state.radar.autoScan;
+      if (state.radar.autoScan) {
+        showToast('📡 Escaneo automático iniciado (cada 5s).', 'success');
+        radarIntervalId = setInterval(pushSimulatedRadarAlert, 5000);
+      } else {
+        clearInterval(radarIntervalId);
+        showToast('⏸ Escaneo automático pausado.', 'warn');
+      }
+      renderActiveTab();
+    }
+
+    function pushSimulatedRadarAlert() {
+      const pool = [
+        { type: 'loot', title: 'Ventana de Botín en Asunción', battle: 'Paraguay vs Brasil', profit: 350, reqDmg: '1.1M', risk: 'low', badge: 'BOTÍN SEGURO' },
+        { type: 'bounty', title: 'Pico de Bounty en Praga', battle: 'Rep. Checa vs Alemania', profit: 270, reqDmg: '1.0M', risk: 'med', badge: '+$270/1M' },
+        { type: 'contract', title: 'Contrato Express · Pacto Europeo', battle: 'Defensa de Baviera', profit: 390, reqDmg: '2.0M', risk: 'high', badge: 'CONTRATO' }
+      ];
+      const pick = pool[Math.floor(Math.random()*pool.length)];
+      state.radar.alerts.unshift({ id: Date.now(), ...pick, time: 'Ahora mismo' });
+      if (state.radar.alerts.length > 12) state.radar.alerts.pop();
+      showToast(`📡 Radar: ${pick.title} (+$${pick.profit})`, 'success');
+      if (state.radar.notifications && Notification.permission === 'granted') {
+        new Notification('Warera Intel Radar', { body: `${pick.title} · +$${pick.profit}` });
+      }
+      if (state.activeTab === 'radar' || state.activeTab === 'inicio') renderActiveTab();
+    }
+
+    function enableBrowserNotif() {
+      if (!('Notification' in window)) return showToast('Tu navegador no soporta notificaciones.', 'warn');
+      Notification.requestPermission().then(p => {
+        state.radar.notifications = p === 'granted';
+        showToast(p === 'granted' ? 'Notificaciones activadas.' : 'Permiso denegado.', p === 'granted' ? 'success' : 'warn');
+        renderActiveTab();
+      });
+    }
+
+    function renderRadar() {
+      const r = state.radar;
+      const filtered = r.alerts.filter(a =>
+        (r.tab === 'all' || a.type === r.tab) &&
+        (r.riskFilter === 'all' || a.risk === r.riskFilter) &&
+        a.profit >= r.minProfit
+      );
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
+                Radar de Oportunidades
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-mono ${r.autoScan?'bg-emerald-500/20 text-emerald-400':'bg-slate-800 text-slate-400'}">${r.autoScan?'● EN VIVO':'PAUSADO'}</span>
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-400">Detecta rondas rentables de Botín, Bounties y Contratos en tiempo real.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="toggleAutoRadar()" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${r.autoScan?'bg-amber-500 text-slate-950':'bg-emerald-500 text-slate-950'}">
+                ${r.autoScan ? '⏸ Detener Escaneo' : '▶ Iniciar Escaneo Automático'}
+              </button>
+              <button onclick="enableBrowserNotif()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200">🔔 ${r.notifications?'Alertas ON':'Notificaciones'}</button>
+            </div>
+          </div>
+
+          ${novatoGuideBox('Consejo para Novatos en el Radar', 'Activa el filtro "Seguro para Novatos" para ver solo rondas donde puedes sacar ganancia sin competir contra ballenas de nivel 50.')}
+
+          <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex flex-wrap gap-1.5">
+              ${[['all','Todas'],['loot','Botín'],['bounty','Recompensas'],['contract','Contratos']].map(([k,l])=>`
+                <button onclick="state.radar.tab='${k}'; renderActiveTab();" class="px-3 py-1.5 rounded-lg font-semibold ${r.tab===k?'bg-cyan-500 text-slate-950':'bg-slate-900 text-slate-400'}">${l}</button>
+              `).join('')}
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <select onchange="state.radar.riskFilter=this.value; renderActiveTab();" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200">
+                <option value="all" ${r.riskFilter==='all'?'selected':''}>Riesgo: Todos</option>
+                <option value="low" ${r.riskFilter==='low'?'selected':''}>🟢 Seguro para Novatos</option>
+                <option value="med" ${r.riskFilter==='med'?'selected':''}>🟡 Riesgo Medio</option>
+                <option value="high" ${r.riskFilter==='high'?'selected':''}>🔴 Riesgo Alto</option>
+              </select>
+              <div class="flex items-center gap-2">
+                <span class="text-slate-400">Mín:</span>
+                <input type="range" min="50" max="350" step="25" value="${r.minProfit}" oninput="state.radar.minProfit=Number(this.value); renderActiveTab();" class="w-20 accent-emerald-400">
+                <span class="font-mono text-emerald-400 font-bold">$${r.minProfit}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${filtered.length === 0 ? `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-xs text-slate-400">No hay oportunidades con los filtros actuales.</div>` : filtered.map(a => `
+              <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3 border-l-4 ${a.risk==='low'?'border-l-emerald-400':a.risk==='med'?'border-l-amber-400':'border-l-rose-400'}">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-200">${a.badge}</span>
+                    <span class="text-[11px] text-slate-500">${a.time}</span>
+                  </div>
+                  <div class="text-sm font-bold text-white">${a.title}</div>
+                  <div class="text-xs text-slate-400">${a.battle} · Daño req: <span class="font-mono text-slate-200">${a.reqDmg}</span></div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-lg font-extrabold font-mono text-emerald-400">+$${a.profit}</div>
+                  <button onclick="navigate('militar')" class="text-[11px] text-cyan-400 hover:underline">Ir a batalla →</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      computeBuilds();
+      updateModeUI();
+      updateHeaderProfileUI();
+      renderNav();
+      renderActiveTab();
+    });
+  </script>
+</body>
+</html>
